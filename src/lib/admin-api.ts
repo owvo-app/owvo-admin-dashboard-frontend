@@ -864,6 +864,7 @@ export type AdminTrainingModule = {
   order: number;
   isMandatory: boolean;
   isActive: boolean;
+  audience?: "provider" | "customer";
   trainingVersion?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -883,9 +884,13 @@ export type TrainingCompletionOverview = {
   providers: TrainingCompletionOverviewProvider[];
 };
 
-export async function getAdminTrainingModules() {
+export async function getAdminTrainingModules(
+  audience?: "provider" | "customer"
+) {
   const response = await api.get<ApiEnvelope<AdminTrainingModule[]>>(
-    "/admin/training-modules"
+    audience
+      ? `/admin/training-modules?audience=${audience}`
+      : "/admin/training-modules"
   );
   return response.data.data;
 }
@@ -895,10 +900,12 @@ export async function createTrainingModule(params: {
   description?: string;
   topics: string[];
   isMandatory: boolean;
+  audience: "provider" | "customer";
   video: File;
 }) {
   const formData = new FormData();
   formData.append("title", params.title);
+  formData.append("audience", params.audience);
   if (params.description) formData.append("description", params.description);
   formData.append("topics", JSON.stringify(params.topics));
   formData.append("isMandatory", String(params.isMandatory));
@@ -919,6 +926,7 @@ export async function updateTrainingModule(
     topics?: string[];
     isMandatory?: boolean;
     isActive?: boolean;
+    audience?: "provider" | "customer";
     trainingVersion?: string;
   }
 ) {

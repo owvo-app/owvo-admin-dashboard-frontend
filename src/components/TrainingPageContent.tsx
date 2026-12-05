@@ -71,18 +71,20 @@ function formatDuration(seconds?: number | null) {
 }
 
 type Tab = "modules" | "progress";
+type Audience = "provider" | "customer";
 
 export function TrainingPageContent() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("modules");
+  const [audience, setAudience] = useState<Audience>("provider");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingModule, setEditingModule] = useState<AdminTrainingModule | null>(null);
   const [replacingVideoFor, setReplacingVideoFor] = useState<AdminTrainingModule | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
 
   const modulesQuery = useQuery({
-    queryKey: ["admin-training-modules"],
-    queryFn: getAdminTrainingModules,
+    queryKey: ["admin-training-modules", audience],
+    queryFn: () => getAdminTrainingModules(audience),
   });
 
   const progressQuery = useQuery({
@@ -159,7 +161,11 @@ export function TrainingPageContent() {
       <div className="data-page-header">
         <div>
           <h1>Training</h1>
-          <p>Provider Academy videos — upload, reorder, and track who has completed each module.</p>
+          <p>
+            {audience === "provider"
+              ? "Provider Academy videos — upload, reorder, and track who has completed each module."
+              : "Customer Academy videos — upload and reorder the videos customers watch in the app."}
+          </p>
         </div>
         {tab === "modules" ? (
           <button className="header-action-button" onClick={() => setShowAddForm(true)} type="button">
@@ -187,6 +193,25 @@ export function TrainingPageContent() {
       </div>
 
       {tab === "modules" ? (
+        <div className="page-tabs">
+          <button
+            className={audience === "provider" ? "page-tab active" : "page-tab"}
+            onClick={() => setAudience("provider")}
+            type="button"
+          >
+            Provider Academy
+          </button>
+          <button
+            className={audience === "customer" ? "page-tab active" : "page-tab"}
+            onClick={() => setAudience("customer")}
+            type="button"
+          >
+            Customer Academy
+          </button>
+        </div>
+      ) : null}
+
+      {tab === "modules" ? (
         <div className="training-module-list">
           {modulesQuery.isLoading ? <p>Loading modules…</p> : null}
           {modulesQuery.isError ? (
@@ -195,7 +220,10 @@ export function TrainingPageContent() {
           {!modulesQuery.isLoading && modules.length === 0 ? (
             <div className="training-empty-state">
               <GraduationCap size={28} />
-              <p>No training modules yet. Add your first one above.</p>
+              <p>
+                No {audience === "customer" ? "customer" : "provider"} training
+                modules yet. Add your first one above.
+              </p>
             </div>
           ) : null}
 
@@ -354,6 +382,7 @@ export function TrainingPageContent() {
 
       {showAddForm ? (
         <AddModuleModal
+          audience={audience}
           error={mutationError}
           isSaving={createMutation.isPending}
           onCancel={() => {
@@ -366,6 +395,7 @@ export function TrainingPageContent() {
 
       {editingModule ? (
         <EditModuleModal
+          audience={audience}
           error={mutationError}
           isSaving={updateMutation.isPending}
           module={editingModule}
@@ -379,6 +409,7 @@ export function TrainingPageContent() {
 
       {replacingVideoFor ? (
         <ReplaceVideoModal
+          audience={audience}
           error={mutationError}
           isSaving={replaceVideoMutation.isPending}
           moduleTitle={replacingVideoFor.title}
@@ -417,17 +448,20 @@ function ModalShell({
 }
 
 function AddModuleModal({
+  audience,
   onCancel,
   onSubmit,
   isSaving,
   error,
 }: {
+  audience: Audience;
   onCancel: () => void;
   onSubmit: (payload: {
     title: string;
     description: string;
     topics: string[];
     isMandatory: boolean;
+    audience: Audience;
     video: File;
   }) => void;
   isSaving: boolean;
@@ -440,7 +474,10 @@ function AddModuleModal({
   const [video, setVideo] = useState<File | null>(null);
 
   return (
-    <ModalShell onCancel={onCancel} title="Add training module">
+    <ModalShell
+      onCancel={onCancel}
+      title={`Add training module — ${audience === "customer" ? "Customer Academy" : "Provider Academy"}`}
+    >
       <label className="form-field">
         Title
         <input onChange={(e) => setTitle(e.target.value)} type="text" value={title} />
@@ -458,14 +495,16 @@ function AddModuleModal({
         Topics (one per line)
         <textarea onChange={(e) => setTopicsText(e.target.value)} rows={4} value={topicsText} />
       </label>
-      <label className="check-label">
-        <input
-          checked={isMandatory}
-          onChange={(e) => setIsMandatory(e.target.checked)}
-          type="checkbox"
-        />
-        Mandatory before providers can go online
-      </label>
+      {audience === "provider" ? (
+        <label className="check-label">
+          <input
+            checked={isMandatory}
+            onChange={(e) => setIsMandatory(e.target.checked)}
+            type="checkbox"
+          />
+          Mandatory before providers can go online
+        </label>
+      ) : null}
       <label className="form-field">
         Video file
         <input
@@ -491,7 +530,8 @@ function AddModuleModal({
                 .split("\n")
                 .map((t) => t.trim())
                 .filter(Boolean),
-              isMandatory,
+              isMandatory: audience === "provider" ? isMandatory : false,
+              audience,
               video,
             })
           }
@@ -505,12 +545,14 @@ function AddModuleModal({
 }
 
 function EditModuleModal({
+  audience,
   module,
   onCancel,
   onSubmit,
   isSaving,
   error,
 }: {
+  audience: Audience;
   module: AdminTrainingModule;
   onCancel: () => void;
   onSubmit: (payload: {
@@ -552,26 +594,32 @@ function EditModuleModal({
         Topics (one per line)
         <textarea onChange={(e) => setTopicsText(e.target.value)} rows={4} value={topicsText} />
       </label>
-      <label className="check-label">
-        <input
-          checked={isMandatory}
-          onChange={(e) => setIsMandatory(e.target.checked)}
-          type="checkbox"
-        />
-        Mandatory before providers can go online
-      </label>
+      {audience === "provider" ? (
+        <label className="check-label">
+          <input
+            checked={isMandatory}
+            onChange={(e) => setIsMandatory(e.target.checked)}
+            type="checkbox"
+          />
+          Mandatory before providers can go online
+        </label>
+      ) : null}
       <label className="check-label">
         <input checked={isActive} onChange={(e) => setIsActive(e.target.checked)} type="checkbox" />
-        Visible to providers
+        {audience === "provider" ? "Visible to providers" : "Visible to customers"}
       </label>
-      <label className="form-field">
-        Training version
-        <input onChange={(e) => setTrainingVersion(e.target.value)} type="text" value={trainingVersion} />
-      </label>
-      <p className="verification-details-subtext">
-        Bump this when you significantly revise the content — providers who completed an
-        older version will still show as completed, but admin can see which version they saw.
-      </p>
+      {audience === "provider" ? (
+        <>
+          <label className="form-field">
+            Training version
+            <input onChange={(e) => setTrainingVersion(e.target.value)} type="text" value={trainingVersion} />
+          </label>
+          <p className="verification-details-subtext">
+            Bump this when you significantly revise the content — providers who completed an
+            older version will still show as completed, but admin can see which version they saw.
+          </p>
+        </>
+      ) : null}
       {error ? <p className="form-error">{error}</p> : null}
       <div className="modal-actions">
         <button className="secondary-button" disabled={isSaving} onClick={onCancel} type="button">
@@ -603,12 +651,14 @@ function EditModuleModal({
 }
 
 function ReplaceVideoModal({
+  audience,
   moduleTitle,
   onCancel,
   onSubmit,
   isSaving,
   error,
 }: {
+  audience: Audience;
   moduleTitle: string;
   onCancel: () => void;
   onSubmit: (video: File) => void;
@@ -619,7 +669,10 @@ function ReplaceVideoModal({
 
   return (
     <ModalShell onCancel={onCancel} title={`Replace video — ${moduleTitle}`}>
-      <p>Providers will see the new video the next time they open training.</p>
+      <p>
+        {audience === "provider" ? "Providers" : "Customers"} will see the new
+        video the next time they open training.
+      </p>
       <label className="form-field">
         New video file
         <input
