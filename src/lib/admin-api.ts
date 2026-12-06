@@ -3194,3 +3194,43 @@ export async function checkAdminServiceAreaCoverage(postcode: string) {
   );
   return { result: response.data.data, message: response.data.message };
 }
+
+export type BankVerificationRequest = {
+  id: string;
+  provider: { id: string; name: string; email: string; phoneNumber: string };
+  type: "initial" | "change";
+  status: "pending" | "approved" | "rejected";
+  accountHolderName: string;
+  bankName: string;
+  accountNumberMasked: string;
+  sortCodeMasked: string;
+  statementUrl: string;
+  rejectionReason: string;
+  stripeVerified: boolean;
+  createdAt: string;
+  reviewedAt?: string | null;
+};
+
+export async function getBankVerifications(status?: string) {
+  const response = await api.get<ApiEnvelope<BankVerificationRequest[]>>(
+    status && status !== "all"
+      ? `/admin/bank-verifications?status=${status}`
+      : "/admin/bank-verifications"
+  );
+  return response.data.data;
+}
+
+export async function approveBankVerification(id: string) {
+  const response = await api.post<ApiEnvelope<BankVerificationRequest>>(
+    `/admin/bank-verifications/${id}/approve`
+  );
+  return response.data.data;
+}
+
+export async function rejectBankVerification(id: string, reason: string) {
+  const response = await api.post<ApiEnvelope<unknown>>(
+    `/admin/bank-verifications/${id}/reject`,
+    { reason }
+  );
+  return response.data.data;
+}

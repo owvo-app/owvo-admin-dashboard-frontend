@@ -62,6 +62,7 @@ const navSections: NavSection[] = [
     items: [
       { key: "washers", label: "Providers", href: "/washers", icon: UserRoundCheck },
       { key: "provider-verification", label: "Provider Verification", href: "/provider-verification", icon: ShieldCheck },
+      { key: "payouts-payments", label: "Bank Verifications", href: "/bank-verifications", icon: Landmark },
       { key: "customers", label: "Customers", href: "/customers", icon: UsersRound },
       { key: "reports", label: "Services & Pricing", href: "/reports", icon: BadgePoundSterling },
       {
