@@ -9195,6 +9195,9 @@ function CatalogServiceRow({
   const [serviceType, setServiceType] = useState(service.serviceType);
   const [carSize, setCarSize] = useState(service.carSize);
   const [description, setDescription] = useState(service.description || "");
+  const [durationMinutes, setDurationMinutes] = useState(
+    service.durationMinutes ? String(service.durationMinutes) : ""
+  );
   const [isActive, setIsActive] = useState(service.isActive);
   const mutation = useMutation({
     mutationFn: () =>
@@ -9206,6 +9209,7 @@ function CatalogServiceRow({
         carName: service.carName || "Any car",
         carModel: service.carModel || "Any model",
         description,
+        durationMinutes: Math.max(0, Math.round(Number(durationMinutes) || 0)),
         isActive,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-services-pricing"] }),
@@ -9217,6 +9221,7 @@ function CatalogServiceRow({
     setServiceType(service.serviceType);
     setCarSize(service.carSize);
     setDescription(service.description || "");
+    setDurationMinutes(service.durationMinutes ? String(service.durationMinutes) : "");
     setIsActive(service.isActive);
   }, [service]);
 
@@ -9262,6 +9267,16 @@ function CatalogServiceRow({
           className="table-input"
           onChange={(event) => setDescription(event.target.value)}
           value={description}
+        />
+      </td>
+      <td className="numeric-cell">
+        <input
+          className="table-input numeric-table-input"
+          min="0"
+          onChange={(event) => setDurationMinutes(event.target.value)}
+          placeholder="mins"
+          type="number"
+          value={durationMinutes}
         />
       </td>
       <td>
@@ -9409,7 +9424,7 @@ export function ServicesPricingPageContent() {
   });
   const createServiceMutation = useMutation({
     mutationFn: (
-      payload: Pick<AdminService, "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "isActive">
+      payload: Pick<AdminService, "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "durationMinutes" | "isActive">
     ) => createAdminCatalogService(payload),
     onSuccess: () => {
       setShowAddService(false);
@@ -9567,8 +9582,10 @@ export function ServicesPricingPageContent() {
               <th>Service Name</th>
               <th>Type</th>
               <th>Car Size</th>
+              <th>Car Size</th>
               <th className="numeric-cell">Price</th>
               <th>Description</th>
+              <th className="numeric-cell">Duration (mins)</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -9685,7 +9702,7 @@ export function ServicesPricingPageContent() {
 
 type AdminCatalogServicePayload = Pick<
   AdminService,
-  "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "isActive"
+  "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "durationMinutes" | "isActive"
 >;
 
 function ServicesModalShell({
@@ -9730,6 +9747,7 @@ function AddServiceModal({
   const [carName, setCarName] = useState("Any car");
   const [carModel, setCarModel] = useState("Any model");
   const [description, setDescription] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState("");
   const [isActive, setIsActive] = useState(true);
 
   const handleSubmit = (event: FormEvent) => {
@@ -9744,6 +9762,7 @@ function AddServiceModal({
       carName: carName.trim() || "Any car",
       carModel: carModel.trim() || "Any model",
       description: description.trim(),
+      durationMinutes: Math.max(0, Math.round(Number(durationMinutes) || 0)),
       isActive,
     });
   };
@@ -9786,6 +9805,10 @@ function AddServiceModal({
         <label className="form-field">
           Description
           <input className="table-input" onChange={(event) => setDescription(event.target.value)} type="text" value={description} />
+        </label>
+        <label className="form-field">
+          Duration (minutes)
+          <input className="table-input" min="0" onChange={(event) => setDurationMinutes(event.target.value)} placeholder="e.g. 45" type="number" value={durationMinutes} />
         </label>
         <label className="check-label">
           <input checked={isActive} onChange={(event) => setIsActive(event.target.checked)} type="checkbox" />

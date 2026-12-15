@@ -317,6 +317,7 @@ export type AdminService = {
   carName: string;
   carModel: string;
   description?: string;
+  durationMinutes?: number;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -686,7 +687,7 @@ export async function getAdminServicesPricing() {
 
 export async function updateAdminCatalogService(
   serviceId: string,
-  payload: Partial<Pick<AdminService, "title" | "price" | "serviceType" | "carSize" | "carName" | "carModel" | "description" | "isActive">>
+  payload: Partial<Pick<AdminService, "title" | "price" | "serviceType" | "carSize" | "carName" | "carModel" | "description" | "durationMinutes" | "isActive">>
 ) {
   const response = await api.patch<ApiEnvelope<AdminService>>(
     `/admin/services-pricing/catalog/${serviceId}`,
@@ -696,7 +697,7 @@ export async function updateAdminCatalogService(
 }
 
 export async function createAdminCatalogService(
-  payload: Pick<AdminService, "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "isActive">
+  payload: Pick<AdminService, "title" | "serviceType" | "price" | "carSize" | "carName" | "carModel" | "description" | "durationMinutes" | "isActive">
 ) {
   const response = await api.post<ApiEnvelope<AdminService>>(
     "/admin/services-pricing/catalog",
