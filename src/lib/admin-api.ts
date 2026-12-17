@@ -1537,6 +1537,12 @@ export interface AdminCustomerDetail {
 // detail panel sirf ye v2 wale use karte hain.
 
 export type AdminBookingV2 = AdminBooking & {
+  // Uber-style searching flow (present on searching / no_provider and
+  // accepted-from-search bookings).
+  searchRound?: number;
+  searchExpiresAt?: string | null;
+  bookingType?: string;
+  scheduledAt?: string | null;
   postalCode?: string;
   address?: {
     addressLine?: string;
@@ -1549,6 +1555,10 @@ export type AdminBookingV2 = AdminBooking & {
     amount?: number;
     refundId?: string;
     reason?: string;
+    // e.g. "search_refund" / "authorisation_release" when the search
+    // found no provider and the hold was released or refunded.
+    type?: string;
+    source?: string;
     at?: string;
   } | null;
   vehicleSnapshot?: {
@@ -1888,6 +1898,9 @@ export interface AdminTransactionRow {
   provider: { id: string; name: string; email: string } | null;
   bookingId: string | null;
   failureReason?: string;
+  // Search-refund / authorisation-release marker from the backend,
+  // when present (e.g. kind "search_refund", reason "no_provider").
+  reason?: string;
   createdAt: string;
 }
 

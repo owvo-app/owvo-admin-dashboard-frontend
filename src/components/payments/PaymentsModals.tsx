@@ -21,6 +21,10 @@ import { useState } from "react";
 
 export const PAY_STATUS_LABELS: Record<string, string> = {
   paid: "Paid",
+  captured: "Paid (captured)",
+  authorised: "Authorised (hold)",
+  authorized: "Authorised (hold)",
+  released: "Authorisation released",
   pending: "Pending",
   processing: "Processing",
   failed: "Failed",

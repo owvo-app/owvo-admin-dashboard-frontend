@@ -1031,6 +1031,16 @@ a {
   background: #e9f8ef;
 }
 
+.table-status.searching {
+  color: #1d4ed8 !important;
+  background: #e8f0fe;
+}
+
+.table-status.no_provider {
+  color: #b42318 !important;
+  background: #fff1f0;
+}
+
 .table-status.cancelled,
 .table-status.rejected,
 .table-status.banned,
@@ -4026,6 +4036,12 @@ a {
   gap: 10px;
   margin: 16px 0;
 }
+.booking-summary-grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
 @media (max-width: 1200px) {
   .booking-summary-grid-7 { grid-template-columns: repeat(4, 1fr); }
 }
@@ -6667,7 +6683,9 @@ a {
 .pay-amount-in { color: #15803d; }
 .pay-amount-out { color: #b91c1c; }
 .pay-status { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #ececf1; color: #55555f; white-space: nowrap; }
-.pay-status-paid { background: #e5f6ec; color: #15803d; }
+.pay-status-paid, .pay-status-captured { background: #e5f6ec; color: #15803d; }
+.pay-status-authorised, .pay-status-authorized { background: #fdf6e3; color: #a16207; }
+.pay-status-released { background: #f5eafd; color: #6d28d9; }
 .pay-status-refunded { background: #f5eafd; color: #6d28d9; }
 .pay-status-pending, .pay-status-requested { background: #fdf6e3; color: #a16207; }
 .pay-status-processing, .pay-status-under_review, .pay-status-approved { background: #e8f0fe; color: #1d4ed8; }

@@ -8314,7 +8314,7 @@ export function PayoutsPaymentsPageContent() {
 
   const statusOptions =
     typeFilter === "payment"
-      ? ["paid", "pending", "failed"]
+      ? ["paid", "authorised", "released", "pending", "failed"]
       : typeFilter === "payout"
         ? ["pending", "processing", "paid", "failed"]
         : typeFilter === "refund"
@@ -8324,10 +8324,20 @@ export function PayoutsPaymentsPageContent() {
               "approved",
               "processing",
               "refunded",
+              "released",
               "rejected",
               "failed",
             ]
-          : ["paid", "pending", "processing", "failed", "refunded", "requested"];
+          : [
+              "paid",
+              "authorised",
+              "pending",
+              "processing",
+              "failed",
+              "refunded",
+              "released",
+              "requested",
+            ];
 
   const typePills: { key: typeof typeFilter; label: string; count?: number }[] = [
     { key: "all", label: "All", count: counts?.all },
@@ -8601,16 +8611,29 @@ export function PayoutsPaymentsPageContent() {
                     </td>
                     <td>
                       <span className={`pay-type pay-type-${row.sourceType}`}>
-                        {row.sourceType === "payment"
-                          ? row.kind === "tips"
-                            ? "Tip"
-                            : "Payment"
-                          : row.sourceType === "payout"
-                            ? row.kind === "bonus"
-                              ? "Bonus Payout"
-                              : "Payout"
-                            : "Refund"}
+                        {row.status === "released" ||
+                        row.kind === "authorisation_release" ||
+                        row.kind === "authorization_release"
+                          ? "Authorisation released"
+                          : row.kind === "search_refund" ||
+                              row.reason === "no_provider" ||
+                              row.reason === "search_failed"
+                            ? "Search refund"
+                            : row.sourceType === "payment"
+                              ? row.kind === "tips"
+                                ? "Tip"
+                                : "Payment"
+                              : row.sourceType === "payout"
+                                ? row.kind === "bonus"
+                                  ? "Bonus Payout"
+                                  : "Payout"
+                                : "Refund"}
                       </span>
+                      {row.reason &&
+                      row.reason !== "no_provider" &&
+                      row.reason !== "search_failed" ? (
+                        <span className="pay-sub">{row.reason}</span>
+                      ) : null}
                     </td>
                     <td>
                       <div className="pay-party">
@@ -8932,8 +8955,12 @@ export function PayoutsPaymentsPageContent() {
                       </div>
                       <div className="pay-kv">
                         <span>Status</span>
-                        <strong style={{ textTransform: "capitalize" }}>
-                          {String(booking.status || "—")}
+                        <strong>
+                          {booking.status === "searching"
+                            ? "Searching"
+                            : booking.status === "no_provider"
+                              ? "No provider found"
+                              : String(booking.status || "—")}
                         </strong>
                       </div>
                       <div className="pay-kv">
@@ -9002,6 +9029,27 @@ export function PayoutsPaymentsPageContent() {
                       ["Destination account", record.stripeDestinationAccountId],
                       ["Manual record note", record.manualAdjustmentReason],
                       ["Failure reason", record.failureReason],
+                      [
+                        "Refund / release reason",
+                        record.reason || record.refundReason || record.category,
+                      ],
+                      [
+                        "Released at",
+                        record.releasedAt || record.authorisationReleasedAt
+                          ? payFmtDateTime(
+                              String(
+                                record.releasedAt ||
+                                  record.authorisationReleasedAt
+                              )
+                            )
+                          : null,
+                      ],
+                      [
+                        "Search round",
+                        booking?.searchRound != null
+                          ? String(booking.searchRound)
+                          : null,
+                      ],
                       ["Created", record.createdAt ? payFmtDateTime(String(record.createdAt)) : null],
                       ["Last updated", record.updatedAt ? payFmtDateTime(String(record.updatedAt)) : null],
                       ["Paid at", record.paidAt ? payFmtDateTime(String(record.paidAt)) : null],

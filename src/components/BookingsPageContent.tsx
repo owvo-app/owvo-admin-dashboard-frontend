@@ -22,7 +22,9 @@ import {
   Loader2,
   Navigation,
   PlayCircle,
+  Search,
   SlidersHorizontal,
+  UserRoundX,
   XCircle,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -43,6 +45,8 @@ import { BookingDetailPanel } from "./bookings/BookingDetailPanel";
 import { CreateBookingModal } from "./bookings/CreateBookingModal";
 
 const STATUS_CARDS = [
+  { key: "searching", label: "Searching", icon: Search, cls: "blue" },
+  { key: "no_provider", label: "No provider found", icon: UserRoundX, cls: "red" },
   { key: "pending", label: "Requested", icon: Clock3, cls: "blue" },
   { key: "accepted", label: "Accepted", icon: CheckCircle2, cls: "green" },
   { key: "arrived", label: "Arrived", icon: Navigation, cls: "purple" },
@@ -152,11 +156,23 @@ function BookingRow({
             </span>
           )}
           <div>
-            <strong>{booking.provider?.name || "Provider"}</strong>
+            <strong>
+              {booking.provider?.name ||
+                (booking.status === "searching"
+                  ? "Searching for a provider…"
+                  : booking.status === "no_provider"
+                    ? "No provider found"
+                    : "Provider")}
+            </strong>
             <span className="table-sub">
-              {rating && rating.count > 0
-                ? `⭐ ${rating.average.toFixed(1)} (${rating.count})`
-                : "⭐ No ratings yet"}
+              {booking.provider?.name
+                ? rating && rating.count > 0
+                  ? `⭐ ${rating.average.toFixed(1)} (${rating.count})`
+                  : "⭐ No ratings yet"
+                : booking.status === "searching" ||
+                    booking.status === "no_provider"
+                  ? `Search round ${(booking as any).searchRound ?? "—"}`
+                  : "⭐ No ratings yet"}
             </span>
           </div>
         </div>
@@ -445,7 +461,7 @@ export function BookingsPageContent() {
       </div>
 
       {/* Summary cards — kul numbers hamesha server summary se */}
-      <div className="booking-summary-grid-7">
+      <div className="booking-summary-grid-auto">
         <button
           className={`booking-summary-card ${status === "all" ? "active" : ""}`}
           onClick={() => setStatus("all")}
@@ -497,6 +513,8 @@ export function BookingsPageContent() {
           value={status}
         >
           <option value="all">All Statuses</option>
+          <option value="searching">Searching</option>
+          <option value="no_provider">No provider found</option>
           <option value="pending">Requested</option>
           <option value="accepted">Accepted</option>
           <option value="arrived">Arrived</option>
@@ -567,9 +585,11 @@ export function BookingsPageContent() {
             >
               <option value="">All payments</option>
               <option value="paid">Paid</option>
+              <option value="authorised">Authorised (hold)</option>
               <option value="pending">Pending</option>
               <option value="failed">Failed</option>
               <option value="refunded">Refunded</option>
+              <option value="released">Authorisation released</option>
             </select>
           </label>
           <label className="bk2-more-field">

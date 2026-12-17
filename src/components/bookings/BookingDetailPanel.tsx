@@ -92,7 +92,14 @@ function agoText(iso?: string | null) {
   return `${Math.round(mins / 60)}h ago`;
 }
 
-const ACTIVE_STATUSES = ["pending", "accepted", "arrived", "ongoing"];
+const ACTIVE_STATUSES = [
+  "searching",
+  "no_provider",
+  "pending",
+  "accepted",
+  "arrived",
+  "ongoing",
+];
 
 // ─── Location tab map ───
 function BookingLocationMap({ booking }: { booking: AdminBookingV2Detail }) {
@@ -910,9 +917,19 @@ export function BookingDetailBody({
                   </span>
                 )}
                 <div>
-                  <strong>{booking.provider?.name || "Provider"}</strong>
+                  <strong>
+                    {booking.provider?.name ||
+                      (booking.status === "searching"
+                        ? "Searching for a provider…"
+                        : booking.status === "no_provider"
+                          ? "No provider found"
+                          : "Provider")}
+                  </strong>
                   <span className="table-sub">
-                    {(booking.provider as any)?.phoneNumber || "No phone"}
+                    {(booking.provider as any)?.phoneNumber ||
+                      (booking.provider?.name
+                        ? "No phone"
+                        : "No provider has accepted yet")}
                   </span>
                   <span className="table-sub">
                     {booking.providerStats
@@ -1042,6 +1059,35 @@ export function BookingDetailBody({
                       </small>
                     </div>
                   ) : null}
+                </div>
+              ) : null}
+              {(booking as any).searchRound != null ||
+              (booking as any).searchExpiresAt ? (
+                <div className="bk2-mini-grid">
+                  <div className="bk2-mini-card">
+                    <span>🔎 Provider search</span>
+                    <strong>
+                      {booking.status === "searching"
+                        ? `Searching — round ${(booking as any).searchRound ?? "—"}`
+                        : booking.status === "no_provider"
+                          ? `No provider found after round ${
+                              (booking as any).searchRound ?? "—"
+                            }`
+                          : `Accepted after round ${
+                              (booking as any).searchRound ?? "—"
+                            }`}
+                    </strong>
+                    <small>
+                      {booking.status === "searching" &&
+                      (booking as any).searchExpiresAt
+                        ? `This round ends ${bkDateTime(
+                            (booking as any).searchExpiresAt
+                          )}. Providers have 30 seconds per round to accept.`
+                        : booking.status === "no_provider"
+                          ? "Waiting for the customer to try again, change location, book for later, or cancel (authorisation released)."
+                          : "The customer paid up front; the authorisation was captured when the provider accepted."}
+                    </small>
+                  </div>
                 </div>
               ) : null}
               {/* Live Journey — safar aur wash ki asal halat */}
@@ -1312,6 +1358,28 @@ export function BookingDetailBody({
                     : "—"}
                 </strong>
               </div>
+              {booking.refund?.status === "released" ||
+              booking.payment?.status === "released" ? (
+                <>
+                  <div className="booking-panel-row">
+                    <span>Authorisation</span>
+                    <strong>
+                      Released — the customer was not charged
+                      {booking.refund?.at
+                        ? ` · ${bkDateTime(booking.refund.at)}`
+                        : ""}
+                    </strong>
+                  </div>
+                  {booking.refund?.reason ? (
+                    <div className="booking-panel-row">
+                      <span>Release reason</span>
+                      <strong className="bk2-row-value">
+                        {booking.refund.reason}
+                      </strong>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
               {booking.refund?.status === "refunded" ? (
                 <>
                   <div className="booking-panel-row">

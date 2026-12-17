@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 // ─── Shared booking helpers (page + panel dono use karte hain) ───
 
 export const BK_STATUS_LABELS: Record<string, string> = {
+  searching: "Searching",
+  no_provider: "No provider found",
   pending: "Requested",
   accepted: "Accepted",
   arrived: "Arrived",
@@ -25,6 +27,10 @@ export const BK_STATUS_LABELS: Record<string, string> = {
 // Backend ke transition matrix ki copy — button sirf tab enable hota hai
 // jab move asal me mumkin ho. Asal check server par bhi hota hai.
 export const BK_TRANSITIONS: Record<string, string[]> = {
+  // Searching / no-provider bookings have no provider yet, so the only
+  // admin move is cancel (which releases/refunds the authorisation).
+  searching: ["cancelled"],
+  no_provider: ["cancelled"],
   pending: ["accepted", "cancelled"],
   accepted: ["arrived", "cancelled"],
   arrived: ["ongoing", "cancelled"],
@@ -111,12 +117,37 @@ export function bkCommissionOf(b: any): {
 
 export const bkPaymentBadge = (booking: {
   payment?: { status?: string };
-  refund?: { status?: string } | null;
+  refund?: {
+    status?: string;
+    reason?: string;
+    type?: string;
+    source?: string;
+  } | null;
 }): { label: string; cls: string } => {
+  const refundKind = `${booking.refund?.type || ""} ${
+    booking.refund?.source || ""
+  } ${booking.refund?.reason || ""}`.toLowerCase();
+  const isSearchRefund =
+    refundKind.includes("search") || refundKind.includes("no_provider");
+  if (booking.refund?.status === "released")
+    return { label: "Authorisation released", cls: "bk2-pay-refunded" };
   if (booking.refund?.status === "refunded")
-    return { label: "Refunded", cls: "bk2-pay-refunded" };
-  const s = booking.payment?.status || "pending";
-  if (s === "paid") return { label: "Paid", cls: "bk2-pay-paid" };
+    return {
+      label: isSearchRefund ? "Refunded (search)" : "Refunded",
+      cls: "bk2-pay-refunded",
+    };
+  const s = (booking.payment?.status || "pending").toLowerCase();
+  if (["paid", "captured", "succeeded"].includes(s))
+    return { label: "Paid", cls: "bk2-pay-paid" };
+  if (["authorised", "authorized"].includes(s))
+    return { label: "Authorised (hold)", cls: "bk2-pay-pending" };
+  if (s === "released")
+    return { label: "Authorisation released", cls: "bk2-pay-refunded" };
+  if (s === "refunded")
+    return {
+      label: isSearchRefund ? "Refunded (search)" : "Refunded",
+      cls: "bk2-pay-refunded",
+    };
   if (s === "failed") return { label: "Failed", cls: "bk2-pay-failed" };
   return { label: "Pending", cls: "bk2-pay-pending" };
 };
